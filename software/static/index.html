@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SpecCheckAI – SRS Analyzer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid #1f2937;
+      background: #020617;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    header p {
+      margin: 0.25rem 0 0;
+      color: #9ca3af;
+      font-size: 0.875rem;
+    }
+
+    main {
+      flex: 1;
+      padding: 1.5rem 2rem 2rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.8);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      color: #9ca3af;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      padding: 0.75rem;
+      background: #020617;
+      color: #e5e7eb;
+      resize: vertical;
+      font-size: 0.9rem;
+    }
+
+    textarea:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: 1px;
+      border-color: #2563eb;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.55rem 1.15rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
+      user-select: none;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .secondary-btn {
+      background: transparent;
+      border: 1px solid #4b5563;
+      color: #e5e7eb;
+      box-shadow: none;
+    }
+
+    .danger-btn {
+      background: transparent;
+      border: 1px solid #7f1d1d;
+      color: #fecaca;
+      box-shadow: none;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    .status span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .status-dot.busy { background: #facc15; }
+    .status-dot.error { background: #ef4444; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0.25rem 0 0.6rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pill {
+      font-size: 0.7rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: #020617;
+      border: 1px solid #374151;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .filter-btn {
+      padding: 0.35rem 0.7rem;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: transparent;
+      color: #e5e7eb;
+      box-shadow: none;
+    }
+
+    .filter-btn.active {
+      border-color: #2563eb;
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin: 0.75rem 0 0.6rem;
+    }
+
+    @media (max-width: 900px) {
+      .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .summary-tile {
+      border: 1px solid #111827;
+      background: rgba(2, 6, 23, 0.6);
+      border-radius: 0.6rem;
+      padding: 0.5rem 0.6rem;
+    }
+    .summary-tile .k {
+      font-size: 0.72rem;
+      color: #9ca3af;
+      letter-spacing: 0.02em;
+    }
+    .summary-tile .v {
+      font-size: 1.05rem;
+      font-weight: 650;
+      margin-top: 0.15rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 0.35rem 0.4rem;
+      border-bottom: 1px solid #111827;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      font-weight: 600;
+      color: #9ca3af;
+      background: #020617;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .table-wrapper {
+      max-height: 360px;
+      overflow: auto;
+      margin-top: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top left, #020617, #020617 40%, #020617);
+    }
+
+    .req-type-tag {
+      font-size: 0.7rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      display: inline-block;
+      color: #e5e7eb;
+    }
+
+    .issue-tag {
+      font-size: 0.7rem;
+      padding: 0.08rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      display: inline-block;
+      color: #e5e7eb;
+    }
+
+    .text-subtle { color: #9ca3af; }
+    .small { font-size: 0.78rem; }
+
+    .hint {
+      border: 1px dashed #334155;
+      border-radius: 0.6rem;
+      padding: 0.6rem 0.75rem;
+      background: rgba(2, 6, 23, 0.35);
+    }
+
+    .error-box {
+      border: 1px solid #7f1d1d;
+      background: rgba(127, 29, 29, 0.12);
+      color: #fecaca;
+      border-radius: 0.6rem;
+      padding: 0.6rem 0.75rem;
+      margin-top: 0.75rem;
+    }
+
+    .row-highlight {
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    footer {
+      padding: 0.75rem 2rem 1rem;
+      border-top: 1px solid #111827;
+      font-size: 0.75rem;
+      color: #6b7280;
+      background: #020617;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SpecCheckAI</h1>
+    <p>LLM-assisted SRS quality analyzer – ambiguity, completeness, consistency, testability.</p>
+  </header>
+
+  <main>
+    <!-- Left: input -->
+    <section class="card">
+      <h2>
+        SRS Input
+        <span class="badge">Step 1 · Paste SRS</span>
+      </h2>
+
+      <p class="small text-subtle">
+        Paste a fragment of your SRS. Requirements will be extracted, checked for ambiguity/completeness/consistency/testability, and rewritten.
+      </p>
+
+      <label for="srsInput" class="small text-subtle" style="display:block;margin:0.4rem 0 0.25rem;">
+        SRS text
+      </label>
+      <textarea
+        id="srsInput"
+        placeholder="Paste your SRS text here...&#10;&#10;Example:&#10;The system shall allow users to log in with an email and password.&#10;The system should be fast and user-friendly."
+      ></textarea>
+
+      <div class="actions">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button id="analyzeBtn">
+            <span>🔍</span>
+            <span>Analyze SRS</span>
+          </button>
+
+          <button id="exampleBtn" class="secondary-btn" title="Insert a small demo SRS snippet">
+            Example
+          </button>
+
+          <button id="clearBtn" class="danger-btn" title="Clear input and output">
+            Clear
+          </button>
+        </div>
+
+        <div class="status" id="status" aria-live="polite">
+          <span>
+            <span class="status-dot"></span>
+            Ready
+          </span>
+        </div>
+      </div>
+
+      <div class="hint small text-subtle" style="margin-top:0.9rem;">
+        Tip: Try including “should be fast”, vague terms (“user-friendly”), missing constraints (no timing/limits),
+        or inconsistent terminology (e.g., “user” vs “customer”) to see issues appear.
+      </div>
+    </section>
+
+    <!-- Right: output -->
+    <section class="card">
+      <h2>
+        Analysis Results
+        <span class="badge">Step 2 · Review Output</span>
+      </h2>
+
+      <div class="pill-row">
+        <div class="pill-group">
+          <span class="pill">Requirements extraction</span>
+          <span class="pill">Ambiguity / completeness / consistency</span>
+          <span class="pill">Standards-grounded rewrites</span>
+        </div>
+
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+          <button id="downloadBtn" class="secondary-btn" disabled title="Download the full analysis as JSON">
+            Download JSON
+          </button>
+        </div>
+      </div>
+
+      <div id="resultsContainer">
+        <p class="small text-subtle">
+          Run an analysis to see extracted requirements, detected issues, and improved rewrites.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    SpecCheckAI · Lightweight educational prototype
+  </footer>
+
+  <script>
+    const srsInput = document.getElementById("srsInput");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const exampleBtn = document.getElementById("exampleBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusEl = document.getElementById("status");
+    const resultsContainer = document.getElementById("resultsContainer");
+
+    let lastAnalysis = null;
+    let currentIssueFilter = "ALL"; // ALL | Ambiguity | Incompleteness | Inconsistency | Untestable | Testability
+
+    // Persist input locally for convenience (demo-friendly)
+    srsInput.value = localStorage.getItem("speccheckai_srs") || "";
+    srsInput.addEventListener("input", () => {
+      localStorage.setItem("speccheckai_srs", srsInput.value);
+    });
+
+    function setStatus(text, state) {
+      statusEl.innerHTML = `
+        <span>
+          <span class="status-dot ${state || ""}"></span>
+          ${text}
+        </span>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function showError(msg, details) {
+      const d = details ? `<div class="small" style="margin-top:.35rem;opacity:.9;">${escapeHtml(details)}</div>` : "";
+      resultsContainer.innerHTML = `
+        <div class="error-box">
+          <div><strong>Error:</strong> ${escapeHtml(msg)}</div>
+          ${d}
+        </div>
+      `;
+    }
+
+    function downloadJSON(obj, filename = "speccheckai_report.json") {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function computeSummary(data) {
+      const issues = Array.isArray(data.issues) ? data.issues : [];
+      const reqs = Array.isArray(data.requirements) ? data.requirements : [];
+
+      const norm = (t) => String(t || "").toLowerCase();
+      const counts = {
+        requirements: reqs.length,
+        issues: issues.length,
+        ambiguity: 0,
+        incompleteness: 0,
+        inconsistency: 0,
+        testability: 0
+      };
+
+      for (const it of issues) {
+        const t = norm(it.issue_type);
+        if (t.includes("ambigu")) counts.ambiguity++;
+        else if (t.includes("incomplete") || t.includes("missing")) counts.incompleteness++;
+        else if (t.includes("inconsist") || t.includes("contradict")) counts.inconsistency++;
+        else if (t.includes("untestable") || t.includes("testability")) counts.testability++;
+      }
+
+      return counts;
+    }
+
+    function normalizeIssueType(issueType) {
+      const t = String(issueType || "").toLowerCase();
+      if (t.includes("ambigu")) return "Ambiguity";
+      if (t.includes("incomplete") || t.includes("missing")) return "Incompleteness";
+      if (t.includes("inconsist") || t.includes("contradict")) return "Inconsistency";
+      if (t.includes("untestable") || t.includes("testability")) return "Testability";
+      // Fallback: show original
+      return issueType || "Other";
+    }
+
+    function renderFilterControls() {
+      const filters = ["ALL", "Ambiguity", "Incompleteness", "Inconsistency", "Testability"];
+      return `
+        <div class="filters" style="margin-top:.65rem;">
+          ${filters.map(f => `
+            <button class="filter-btn ${currentIssueFilter === f ? "active" : ""}" data-filter="${f}">
+              ${f === "ALL" ? "All issues" : f}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderSummaryTiles(summary) {
+      return `
+        <div class="summary">
+          <div class="summary-tile"><div class="k">Requirements</div><div class="v">${summary.requirements ?? 0}</div></div>
+          <div class="summary-tile"><div class="k">Issues</div><div class="v">${summary.issues ?? 0}</div></div>
+          <div class="summary-tile"><div class="k">Ambiguity</div><div class="v">${summary.ambiguity ?? 0}</div></div>
+          <div class="summary-tile"><div class="k">Incompleteness</div><div class="v">${summary.incompleteness ?? 0}</div></div>
+          <div class="summary-tile"><div class="k">Inconsistency</div><div class="v">${summary.inconsistency ?? 0}</div></div>
+          <div class="summary-tile"><div class="k">Testability</div><div class="v">${summary.testability ?? 0}</div></div>
+        </div>
+      `;
+    }
+
+    function wireFilterButtons() {
+      const btns = resultsContainer.querySelectorAll("[data-filter]");
+      btns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentIssueFilter = btn.getAttribute("data-filter") || "ALL";
+          if (lastAnalysis) renderResults(lastAnalysis);
+        });
+      });
+    }
+
+    function wireReqRowClick() {
+      // clicking a requirement row toggles highlight
+      const rows = resultsContainer.querySelectorAll("tr[data-reqid]");
+      rows.forEach(r => {
+        r.addEventListener("click", () => {
+          r.classList.toggle("row-highlight");
+        });
+      });
+    }
+
+    function renderResults(data) {
+      if (!data || !Array.isArray(data.requirements) || data.requirements.length === 0) {
+        resultsContainer.innerHTML = `
+          <p class="small text-subtle">No requirements detected. Try adding more SRS text.</p>
+        `;
+        downloadBtn.disabled = true;
+        return;
+      }
+
+      // compute summary if backend didn't provide
+      const summary = data.summary && typeof data.summary === "object"
+        ? data.summary
+        : computeSummary(data);
+
+      const issues = Array.isArray(data.issues) ? data.issues : [];
+      const requirements = Array.isArray(data.requirements) ? data.requirements : [];
+
+      // map issues by requirement
+      const issuesByReq = issues.reduce((acc, it) => {
+        const rid = it.requirement_id || "–";
+        (acc[rid] ||= []).push({
+          ...it,
+          issue_type: normalizeIssueType(it.issue_type)
+        });
+        return acc;
+      }, {});
+
+      const reqRows = requirements.map(req => {
+        const related = issuesByReq[req.id] || [];
+        const hasIssues = related.length > 0;
+        return `
+          <tr data-reqid="${escapeHtml(req.id)}" style="${hasIssues ? "background: rgba(30, 41, 59, 0.22);" : ""}">
+            <td class="small">${escapeHtml(req.id)}</td>
+            <td class="small">
+              <div>${escapeHtml(req.raw_text)}</div>
+              ${hasIssues ? `<div class="small text-subtle" style="margin-top:.3rem;">Issues: ${related.length}</div>` : ""}
+            </td>
+            <td class="small">
+              <span class="req-type-tag">${escapeHtml(req.type || "Unk")}</span>
+            </td>
+            <td class="small text-subtle">
+              ${req.improved_text ? escapeHtml(req.improved_text) : "<em>–</em>"}
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      // filter issues table
+      const filteredIssues = currentIssueFilter === "ALL"
+        ? issues.map(i => ({...i, issue_type: normalizeIssueType(i.issue_type)}))
+        : issues
+            .map(i => ({...i, issue_type: normalizeIssueType(i.issue_type)}))
+            .filter(i => i.issue_type === currentIssueFilter);
+
+      const issueRows = filteredIssues.length === 0
+        ? `<tr><td colspan="4" class="small text-subtle">No issues match this filter.</td></tr>`
+        : filteredIssues.map(issue => `
+          <tr>
+            <td class="small">${escapeHtml(issue.id || "–")}</td>
+            <td class="small">${escapeHtml(issue.requirement_id || "–")}</td>
+            <td class="small">
+              <span class="issue-tag">${escapeHtml(issue.issue_type || "Other")}</span>
+            </td>
+            <td class="small text-subtle">${escapeHtml(issue.description || "")}</td>
+          </tr>
+        `).join("");
+
+      resultsContainer.innerHTML = `
+        ${renderSummaryTiles(summary)}
+        ${renderFilterControls()}
+
+        <div class="table-wrapper" style="margin-bottom: 0.9rem;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 3rem;">ID</th>
+                <th>Requirement</th>
+                <th style="width: 7rem;">Type</th>
+                <th>Improved (testable) version</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${reqRows}
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="small" style="margin: 0.5rem 0 0.25rem;">Detected Issues</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 3rem;">ID</th>
+                <th style="width: 3.5rem;">Req ID</th>
+                <th style="width: 8rem;">Issue type</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${issueRows}
+            </tbody>
+          </table>
+        </div>
+
+        <p class="small text-subtle" style="margin-top:.65rem;">
+          Tip: Click a requirement row to toggle highlight.
+        </p>
+      `;
+
+      wireFilterButtons();
+      wireReqRowClick();
+
+      downloadBtn.disabled = false;
+    }
+
+    async function analyze() {
+      const text = srsInput.value.trim();
+      if (!text) {
+        alert("Please paste some SRS text first.");
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      downloadBtn.disabled = true;
+      setStatus("Analyzing SRS…", "busy");
+
+      try {
+        const resp = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ srs_text: text })
+        });
+
+        if (!resp.ok) {
+          const errorText = await resp.text();
+          console.error("Server error:", errorText);
+          setStatus("Server error while analyzing.", "error");
+          showError("Server error while analyzing.", errorText);
+          return;
+        }
+
+        const data = await resp.json();
+        lastAnalysis = data;
+        renderResults(data);
+        setStatus("Analysis complete.", "");
+      } catch (err) {
+        console.error(err);
+        setStatus("Network error.", "error");
+        showError("Network error.", String(err?.message || err));
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    }
+
+    analyzeBtn.addEventListener("click", analyze);
+
+    downloadBtn.addEventListener("click", () => {
+      if (!lastAnalysis) return;
+      downloadJSON(lastAnalysis);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      srsInput.value = "";
+      localStorage.removeItem("speccheckai_srs");
+      lastAnalysis = null;
+      currentIssueFilter = "ALL";
+      resultsContainer.innerHTML = `
+        <p class="small text-subtle">
+          Run an analysis to see extracted requirements, detected issues, and improved rewrites.
+        </p>
+      `;
+      downloadBtn.disabled = true;
+      setStatus("Ready", "");
+    });
+
+    exampleBtn.addEventListener("click", () => {
+      const demo = [
+        "The system shall allow users to log in using an email address and password.",
+        "The system should be fast and user-friendly.",
+        "The application shall send notifications quickly.",
+        "Admins can delete accounts.",
+        "The customer shall be able to reset their password, and the user shall receive a reset link."
+      ].join("\\n");
+
+      srsInput.value = demo;
+      localStorage.setItem("speccheckai_srs", demo);
+      setStatus("Example loaded. Click Analyze.", "");
+    });
+  </script>
+</body>
+</html>
